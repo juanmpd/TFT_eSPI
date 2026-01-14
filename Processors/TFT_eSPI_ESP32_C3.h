@@ -30,10 +30,12 @@
 // Fix IDF problems with ESP32C3
 #if CONFIG_IDF_TARGET_ESP32C3
   // Fix ESP32C3 IDF bug for missing definition (VSPI/FSPI only tested at the moment)
-  #ifndef REG_SPI_BASE
-    #define REG_SPI_BASE(i) DR_REG_SPI2_BASE
+  #ifdef REG_SPI_BASE
+    #undef REG_SPI_BASE
   #endif
 
+  #define REG_SPI_BASE(i) (((i)==2) ? (DR_REG_SPI2_BASE) : (DR_REG_SPI0_BASE - ((i) * 0x1000)))
+  
   // Fix ESP32C3 IDF bug for name change
   #ifndef SPI_MOSI_DLEN_REG
     #define SPI_MOSI_DLEN_REG(x) SPI_MS_DLEN_REG(x)
@@ -68,7 +70,11 @@ SPI3_HOST = 2
 */
 
 // ESP32 specific SPI port selection - only SPI2_HOST available on C3
-#define SPI_PORT SPI2_HOST
+#if ESP_ARDUINO_VERSION_MAJOR < 3
+  #define SPI_PORT SPI2_HOST
+#else
+  #define SPI_PORT 2
+#endif
 
 #ifdef RPI_DISPLAY_TYPE
   #define CMD_BITS (16-1)
@@ -315,8 +321,10 @@ SPI3_HOST = 2
 
     #if defined(CONFIG_IDF_TARGET_ESP32C3) || defined(CONFIG_IDF_TARGET_ESP32S2)
       #if (TFT_MISO == -1)
-        #undef TFT_MISO
-        #define TFT_MISO TFT_MOSI
+        #ifndef EVITAR_BUG_ESP32C3_SUPERMINI
+          #undef TFT_MISO
+          #define TFT_MISO TFT_MOSI
+        #endif
       #endif
     #endif
 
